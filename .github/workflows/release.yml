@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Determine version
+        id: ver
+        shell: pwsh
+        run: |
+          if ($env:GITHUB_REF -like "refs/tags/v*") {
+            $v = $env:GITHUB_REF_NAME.TrimStart("v")
+          } else {
+            $v = "1.0.0"
+          }
+          "version=$v" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Build binary and installer
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Null
+          }
+          .\scripts\build.ps1 -Version "${{ steps.ver.outputs.version }}" -Installer
+
+      - name: Smoke test
+        shell: pwsh
+        run: .\scripts\test.ps1
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-back-windows
+          path: |
+            dist/DesktopBack.exe
+            dist/DesktopBack-Setup-*.exe
+
+      - name: Prepare release notes
+        id: notes
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $notesPath = "$env:RUNNER_TEMP\release_notes.md"
+          $found = $false
+          if (Test-Path "CHANGELOG.md") {
+            $capture = $false
+            $buf = @()
+            foreach ($line in Get-Content -Path "CHANGELOG.md" -Encoding utf8) {
+              if ($line -match "^##\s+$([regex]::Escape($tag))(\s|$)") {
+                $capture = $true
+                continue
+              }
+              if ($capture -and $line -match "^##\s+") { break }
+              if ($capture) { $buf += $line }
+            }
+            $body = ($buf -join "`n").Trim()
+            if ($body) {
+              Set-Content -Path $notesPath -Value $body -Encoding utf8
+              $found = $true
+            }
+          }
+          "has_notes=$($found.ToString().ToLower())" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+          "notes_path=$notesPath" | Out-File -FilePath $env:GITHUB_OUTPUT -Append
+
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/DesktopBack.exe
+            dist/DesktopBack-Setup-*.exe
+          body_path: ${{ steps.notes.outputs.has_notes == 'true' && steps.notes.outputs.notes_path || '' }}
+          generate_release_notes: ${{ steps.notes.outputs.has_notes != 'true' }}
