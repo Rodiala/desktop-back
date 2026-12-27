@@ -37,7 +37,7 @@ jobs:
           .\scripts\build.ps1 -Version "${{ steps.ver.outputs.version }}" -Installer
 
       - name: Smoke test
-        shell: pwsh
+        shell: powershell
         run: .\scripts\test.ps1
 
       - name: Upload artifacts
