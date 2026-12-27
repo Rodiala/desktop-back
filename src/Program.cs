@@ -7,8 +7,6 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Lightweight Windows taskbar button that toggles between desktop and open windows per monitor.")]
 [assembly: AssemblyProduct("DesktopBack")]
 [assembly: AssemblyCompany("Rodiala")]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
 
 static class Program
 {

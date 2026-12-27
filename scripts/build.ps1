@@ -26,18 +26,40 @@ if (-not $sources) {
     throw "No .cs files found in $srcDir"
 }
 
-$cscArgs = @(
-    "/nologo",
-    "/target:winexe",
-    "/optimize+",
-    "/warnaserror+",
-    "/win32icon:$icon",
-    "/out:$outExe"
-) + $sources
+$numericPart = ($Version -split "-", 2)[0] -split "\+", 2 | Select-Object -First 1
+if ($numericPart -notmatch "^\d+(\.\d+){0,3}$") {
+    throw "Invalid version '$Version'. Expected semantic or numeric version such as 1.0.0 or 1.2.0-beta.1."
+}
+$parts = @($numericPart.Split("."))
+while ($parts.Count -lt 4) { $parts += "0" }
+$winVersion = ($parts[0..3] -join ".")
+$infoVersion = $Version.Replace('"', '\"')
+$verFile = Join-Path $dist "AssemblyVersion.generated.cs"
+$verSource = @"
+using System.Reflection;
+[assembly: AssemblyVersion("$winVersion")]
+[assembly: AssemblyFileVersion("$winVersion")]
+[assembly: AssemblyInformationalVersion("$infoVersion")]
+"@
+Set-Content -Path $verFile -Value $verSource -Encoding UTF8
 
-& $csc $cscArgs
-if ($LASTEXITCODE -ne 0) {
-    throw "csc.exe failed with exit code $LASTEXITCODE"
+try {
+    $cscArgs = @(
+        "/nologo",
+        "/target:winexe",
+        "/optimize+",
+        "/warnaserror+",
+        "/win32icon:$icon",
+        "/out:$outExe"
+    ) + $sources + $verFile
+
+    & $csc $cscArgs
+    if ($LASTEXITCODE -ne 0) {
+        throw "csc.exe failed with exit code $LASTEXITCODE"
+    }
+}
+finally {
+    Remove-Item -Path $verFile -Force -ErrorAction SilentlyContinue
 }
 
 Write-Host "Built: $outExe ($((Get-Item $outExe).Length) bytes)"
