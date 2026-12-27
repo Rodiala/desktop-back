@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/size-~31_KB-1E293B" alt="~31 KB executable">
   <img src="https://img.shields.io/badge/dependencies-0-1E293B" alt="Zero dependencies">
   <a href="LICENSE">
-    <img src="https://img.shields.io/badge/license-MIT-34D399" alt="MIT license">
+    <img src="https://img.shields.io/badge/license-GPL--3.0-34D399" alt="GPL-3.0 license">
   </a>
 </p>
 
@@ -114,4 +114,4 @@ Push a `v*` tag (for example `v1.0.0`) to trigger [`.github/workflows/release.ym
 
 ## License
 
-[MIT](LICENSE)
+Copyright (C) 2026 Rodiala. Licensed under the [GNU GPL v3.0](LICENSE).
